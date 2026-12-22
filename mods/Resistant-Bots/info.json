@@ -4,8 +4,11 @@
 	"factorio_version": "2.1",
 	"title": "Resistant Bots",
 	"author": "tuneddownguitar",
+	"contact": "owner@tuneddownguitar.com",
+	"homepage": "https://github.com/TunedDownGuitar/Factorio-Mods/tree/main/mods/Resistant-Bots",
 	"description": "Configurable damage immunity and extra health for construction and logistic robots.",
 	"dependencies": [
-		"base >= 2.1.0"
+		"base >= 2.1.0",
+		"? space-age"
 	]
 }

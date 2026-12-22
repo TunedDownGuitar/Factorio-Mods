@@ -9,13 +9,18 @@ root = Path(__file__).resolve().parents[2]
 readme = root / "README.md"
 
 rows = [
-    "| Mod | Name | Version | Factorio | Description |",
-    "| --- | --- | --- | --- | --- |",
+    "| | Mod | Name | Version | Factorio | Description |",
+    "| --- | --- | --- | --- | --- | --- |",
 ]
 for info_path in sorted((root / "mods").glob("*/info.json")):
     info = json.loads(info_path.read_text())
+    folder = info_path.parent.name
+    thumb = ""
+    if (info_path.parent / "thumbnail.png").exists():
+        thumb = f'<img src="mods/{folder}/thumbnail.png" width="64">'
     cells = [
-        f"[{info.get('title', info['name'])}](mods/{info_path.parent.name})",
+        thumb,
+        f"[{info.get('title', info['name'])}](mods/{folder})",
         f"`{info['name']}`",
         info.get("version", ""),
         info.get("factorio_version", ""),
