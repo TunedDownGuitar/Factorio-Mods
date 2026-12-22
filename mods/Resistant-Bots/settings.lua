@@ -23,7 +23,7 @@ for i, bot in ipairs(shared.bots) do
             type = "bool-setting",
             name = shared.setting_name(bot, damage_type),
             setting_type = "startup",
-            default_value = true,
+            default_value = shared.defaults[bot][damage_type] == true,
             order = string.format("%s-b%02d", order, j),
             localised_name = { "resistant-bots.resistance", bot_name, { "damage-type-name." .. damage_type } },
         })
@@ -33,7 +33,7 @@ for i, bot in ipairs(shared.bots) do
         type = "bool-setting",
         name = shared.setting_name(bot, "other"),
         setting_type = "startup",
-        default_value = true,
+        default_value = false,
         order = order .. "-c",
         localised_name = { "resistant-bots.resistance-other", bot_name },
         localised_description = { "resistant-bots.resistance-other-description" },
