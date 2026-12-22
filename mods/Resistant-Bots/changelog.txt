@@ -1,0 +1,19 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-12-22
+  Features:
+    - Startup settings for each robot type: immunity per damage type, including damage types from other mods.
+    - Health multiplier setting for each robot type.
+    - Logistic robots are now covered too.
+  Changes:
+    - All damage types are enabled by default, not just fire, poison, acid, and electric.
+    - Immunity replaces a robot's existing resistance for that type instead of adding a duplicate.
+---------------------------------------------------------------------------------------------------
+Version: 0.0.2
+Date: 2026-12-22
+  Changes:
+    - Updated for Factorio 2.1.
+---------------------------------------------------------------------------------------------------
+Version: 0.0.1
+  Info:
+    - Initial release. Forked from Zatone's v2.0.0 release of Fireproof Bots 2.

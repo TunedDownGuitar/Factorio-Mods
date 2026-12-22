@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Run Factorio mod tooling inside the factorio-mod-tools Docker image.
+# Usage: ./dev <command> [args]   (./dev help for the list)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IMAGE="factorio-mod-tools"
+
+run() {
+    local tty=()
+    [[ -t 0 && -t 1 ]] && tty=(-it)
+    docker run --rm "${tty[@]}" \
+        --user "$(id -u):$(id -g)" \
+        -v "$ROOT:/work" -w "/work${WORKDIR:-}" \
+        "$IMAGE" "$@"
+}
+
+all_mods() {
+    find "$ROOT/mods" -mindepth 2 -maxdepth 2 -name info.json -printf '%h\n' |
+        xargs -rn1 basename | sort
+}
+
+# Resolve mod names from args, or all mods if none given.
+mods_from_args() {
+    if (($#)); then printf '%s\n' "$@"; else all_mods; fi
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+build)
+    docker build -t "$IMAGE" "$ROOT/tools"
+    ;;
+api)
+    # Regenerate the LuaLS library from api/*.json (after downloading new docs).
+    rm -rf "$ROOT/api/library"
+    run fmtk docs -d api/runtime-api.json -p api/prototype-api.json api/library
+    ;;
+fmt)
+    run stylua mods "$@"
+    ;;
+fmt-check)
+    run stylua --check mods "$@"
+    ;;
+lint)
+    run luacheck mods "$@"
+    ;;
+check)
+    # Full type check with lua-language-server against the Factorio API.
+    run lua-language-server --check=/work --checklevel=Warning \
+        --configpath=/work/.luarc.json --logpath=/tmp/luals --metapath=/tmp/luals/meta "$@"
+    ;;
+test)
+    "$0" fmt-check
+    "$0" lint
+    "$0" check
+    ;;
+package)
+    # Build dist/<name>_<version>.zip for the given mods (default: all).
+    mkdir -p "$ROOT/dist"
+    while read -r mod; do
+        [[ -f "$ROOT/mods/$mod/info.json" ]] || { echo "no such mod: $mod" >&2; exit 1; }
+        WORKDIR="/mods/$mod" run fmtk package --outdir /work/dist
+    done < <(mods_from_args "$@")
+    ;;
+fmtk)
+    # Any other FMTK command, run from a mod dir: ./dev fmtk <mod> <args...>
+    mod="$1"; shift
+    WORKDIR="/mods/$mod" run fmtk "$@"
+    ;;
+shell)
+    run bash "$@"
+    ;;
+mods)
+    all_mods
+    ;;
+help | *)
+    cat <<'USAGE'
+./dev build              Build the tooling image
+./dev api                Regenerate api/library from api/*.json
+./dev fmt                Format all mods with StyLua
+./dev fmt-check          Check formatting only
+./dev lint               luacheck all mods
+./dev check              lua-language-server type check against the Factorio API
+./dev test               fmt-check + lint + check
+./dev package [mod...]   Zip mods into dist/ (default: all)
+./dev fmtk <mod> <args>  Run any FMTK command in a mod (version, datestamp, publish...)
+./dev mods               List mods
+./dev shell              Shell in the tooling container
+USAGE
+    ;;
+esac

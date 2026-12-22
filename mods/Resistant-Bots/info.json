@@ -1,0 +1,11 @@
+{
+	"name": "Resistant-Bots",
+	"version": "0.1.0",
+	"factorio_version": "2.1",
+	"title": "Resistant Bots",
+	"author": "tuneddownguitar",
+	"description": "Configurable damage immunity and extra health for construction and logistic robots.",
+	"dependencies": [
+		"base >= 2.1.0"
+	]
+}

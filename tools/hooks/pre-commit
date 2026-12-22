@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Rebuild the mod table in README.md from mods/*/info.json and stage it."""
+import json
+import re
+import subprocess
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+readme = root / "README.md"
+
+rows = [
+    "| Mod | Name | Version | Factorio | Description |",
+    "| --- | --- | --- | --- | --- |",
+]
+for info_path in sorted((root / "mods").glob("*/info.json")):
+    info = json.loads(info_path.read_text())
+    cells = [
+        f"[{info.get('title', info['name'])}](mods/{info_path.parent.name})",
+        f"`{info['name']}`",
+        info.get("version", ""),
+        info.get("factorio_version", ""),
+        info.get("description", ""),
+    ]
+    rows.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
+
+table = "\n".join(rows)
+text = readme.read_text()
+new = re.sub(
+    r"(<!-- mods:start -->\n).*?(<!-- mods:end -->)",
+    lambda m: m.group(1) + table + "\n" + m.group(2),
+    text,
+    flags=re.S,
+)
+
+if new != text:
+    readme.write_text(new)
+    subprocess.run(["git", "add", str(readme)], check=True)

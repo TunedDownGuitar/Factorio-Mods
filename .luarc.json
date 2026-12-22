@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.2",
+  "runtime.path": ["?.lua", "?/init.lua"],
+  "runtime.builtin": { "io": "disable", "os": "disable", "coroutine": "disable" },
+  "runtime.plugin": "api/library/factorio/plugin.lua",
+  "workspace.library": ["api/library/factorio/library"],
+  "workspace.ignoreDir": ["api", "dist", ".git"],
+  "workspace.checkThirdParty": false,
+  "diagnostics.globals": ["__DebugAdapter", "__Profiler"],
+  "diagnostics.disable": ["lowercase-global"],
+  "language.fixIndent": false
+}
