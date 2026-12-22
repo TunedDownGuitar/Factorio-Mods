@@ -8,6 +8,9 @@
 # Local 1Password references (see op.env.example)
 /op.env
 
+# Junk / Test Area
+/tmp
+
 # https://raw.githubusercontent.com/github/gitignore/refs/heads/main/Lua.gitignore
 # Compiled Lua sources
 luac.out

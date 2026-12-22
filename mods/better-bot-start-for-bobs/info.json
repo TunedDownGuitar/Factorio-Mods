@@ -1,0 +1,18 @@
+{
+	"name": "better-bot-start-for-bobs",
+	"version": "0.1.0",
+	"factorio_version": "2.1",
+	"title": "Better Bot Start for Bob's",
+	"author": "tuneddownguitar",
+	"contact": "owner@tuneddownguitar.com",
+	"homepage": "https://github.com/TunedDownGuitar/Factorio-Mods/tree/main/mods/better-bot-start-for-bobs",
+	"description": "Start with power armor, personal roboports, and construction robots from Bob's mods. Three tiers, from somewhat easier to very easy. Pick the tier before starting a new game in Settings > Mod settings > Map > Starting kit.",
+	"dependencies": [
+		"base >= 2.1.0",
+		"bobequipment >= 3.0.0",
+		"boblogistics >= 3.0.0"
+	],
+	"package": {
+		"readme": "README.md"
+	}
+}
