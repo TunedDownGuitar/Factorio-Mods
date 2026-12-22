@@ -13,24 +13,24 @@ if subprocess.run([str(root / "dev"), "test", "--staged"], cwd=root).returncode 
     sys.exit("pre-commit: tests failed on staged files; fix and re-stage (./dev fmt for formatting), or skip with --no-verify")
 
 rows = [
-    "| | Mod | Name | Version | Factorio | Description |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| | Mod |",
+    "| --- | --- |",
 ]
 for info_path in sorted((root / "mods").glob("*/info.json")):
     info = json.loads(info_path.read_text())
     folder = info_path.parent.name
     thumb = ""
     if (info_path.parent / "thumbnail.png").exists():
-        thumb = f'<img src="mods/{folder}/thumbnail.png" width="64">'
-    cells = [
-        thumb,
-        f"[{info.get('title', info['name'])}](mods/{folder})",
-        f"`{info['name']}`",
-        info.get("version", ""),
-        info.get("factorio_version", ""),
-        info.get("description", ""),
-    ]
-    rows.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
+        thumb = f'<img src="mods/{folder}/thumbnail.png" width="128">'
+    details = "<br>".join(
+        [
+            f"**[{info.get('title', info['name'])}](mods/{folder})**",
+            f"`{info['name']}` · v{info.get('version', '?')} · Factorio {info.get('factorio_version', '?')}",
+            "",
+            " ".join(info.get("description", "").split()),
+        ]
+    )
+    rows.append("| " + " | ".join(c.replace("|", "\\|") for c in (thumb, details)) + " |")
 
 table = "\n".join(rows)
 text = readme.read_text()
