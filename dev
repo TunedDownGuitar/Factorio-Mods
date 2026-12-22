@@ -6,14 +6,49 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="factorio-mod-tools"
 
+# SRC is the tree mounted at /work: the repo, or a snapshot of the staged files.
+SRC="$ROOT"
+
 run() {
-    local tty=()
+    local tty=() mounts=(-v "$SRC:/work")
     [[ -t 0 && -t 1 ]] && tty=(-it)
+    # A staged snapshot has no api/ (gitignored), so mount the repo's copy.
+    [[ "$SRC" != "$ROOT" ]] && mounts+=(-v "$ROOT/api:/work/api:ro")
     docker run --rm "${tty[@]}" \
         --user "$(id -u):$(id -g)" \
         -e FACTORIO_UPLOAD_API_KEY \
-        -v "$ROOT:/work" -w "/work${WORKDIR:-}" \
+        "${mounts[@]}" -w "/work${WORKDIR:-}" \
         "$IMAGE" "$@"
+}
+
+# Format check, lint, and type check each named mod under $SRC.
+test_mods() {
+    run bash -c '
+        status=0
+        # .luarc.json paths are relative to the repo; LuaLS resolves them from the
+        # mod folder it checks, so make them absolute.
+        sed "s#\"api/#\"/work/api/#g" .luarc.json > /tmp/luarc.json
+        for mod in "$@"; do
+            printf "== %s ==\n" "$mod"
+            stylua --check "mods/$mod" || status=1
+            luacheck "mods/$mod" || status=1
+            lua-language-server --check="/work/mods/$mod" --checklevel=Warning \
+                --configpath=/tmp/luarc.json --logpath=/tmp/luals \
+                --metapath=/tmp/luals/meta || status=1
+        done
+        exit $status
+    ' test "$@"
+}
+
+# Mods with staged changes; all mods if shared tooling config is staged.
+staged_mods() {
+    local files
+    files="$(git -C "$ROOT" diff --cached --name-only)"
+    if grep -qE '^(\.luarc\.json|\.luacheckrc|stylua\.toml|tools/Dockerfile)$' <<<"$files"; then
+        all_mods
+    else
+        grep '^mods/' <<<"$files" | cut -d/ -f2 | sort -u
+    fi
 }
 
 all_mods() {
@@ -53,17 +88,34 @@ check)
         --configpath=/work/.luarc.json --logpath=/tmp/luals --metapath=/tmp/luals/meta "$@"
     ;;
 test)
-    "$0" fmt-check
-    "$0" lint
-    "$0" check
+    if [[ "${1:-}" == "--staged" ]]; then
+        # Test the staged versions of files only, in a temporary snapshot.
+        SRC="$(mktemp -d)"
+        trap 'rm -rf "$SRC"' EXIT
+        git -C "$ROOT" checkout-index -a --prefix="$SRC/"
+        mapfile -t mods < <(staged_mods)
+        # Skip mods whose deletion is staged.
+        mapfile -t mods < <(for m in "${mods[@]}"; do [[ -f "$SRC/mods/$m/info.json" ]] && echo "$m"; done)
+    else
+        mapfile -t mods < <(mods_from_args "$@")
+    fi
+    if ((${#mods[@]} == 0)); then
+        echo "no mods to test"
+        exit 0
+    fi
+    for mod in "${mods[@]}"; do
+        [[ -f "$SRC/mods/$mod/info.json" ]] || { echo "no such mod: $mod" >&2; exit 1; }
+    done
+    test_mods "${mods[@]}"
     ;;
 package)
-    # Build dist/<name>_<version>.zip for the given mods (default: all).
+    # Test, then build dist/<name>_<version>.zip for the given mods (default: all).
+    mapfile -t mods < <(mods_from_args "$@")
+    "$0" test "${mods[@]}"
     mkdir -p "$ROOT/dist"
-    while read -r mod; do
-        [[ -f "$ROOT/mods/$mod/info.json" ]] || { echo "no such mod: $mod" >&2; exit 1; }
+    for mod in "${mods[@]}"; do
         WORKDIR="/mods/$mod" run fmtk package --outdir /work/dist
-    done < <(mods_from_args "$@")
+    done
     ;;
 fmtk)
     # Any other FMTK command, run from a mod dir: ./dev fmtk <mod> <args...>
@@ -84,8 +136,9 @@ help | *)
 ./dev fmt-check          Check formatting only
 ./dev lint               luacheck all mods
 ./dev check              lua-language-server type check against the Factorio API
-./dev test               fmt-check + lint + check
-./dev package [mod...]   Zip mods into dist/ (default: all)
+./dev test [mod...]      Format check, lint, and type check (default: all mods)
+./dev test --staged      Same, on staged files of mods with staged changes
+./dev package [mod...]   Test, then zip mods into dist/ (default: all)
 ./dev fmtk <mod> <args>  Run any FMTK command in a mod (version, datestamp, publish...)
 ./dev mods               List mods
 ./dev shell              Shell in the tooling container

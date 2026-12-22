@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Rebuild the mod table in README.md from mods/*/info.json and stage it."""
+"""Test staged mods, then rebuild the mod table in README.md from mods/*/info.json and stage it."""
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 readme = root / "README.md"
+
+if subprocess.run([str(root / "dev"), "test", "--staged"], cwd=root).returncode != 0:
+    sys.exit("pre-commit: tests failed on staged files; fix and re-stage (./dev fmt for formatting), or skip with --no-verify")
 
 rows = [
     "| | Mod | Name | Version | Factorio | Description |",
